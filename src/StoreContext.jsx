@@ -11,7 +11,9 @@ const StoreContext = createContext();
 export const useStore = () => useContext(StoreContext);
 
 async function load([category, query]) {
-  const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,cover_i,first_publish_year,ratings_average,ratings_count,first_sentence,subject`);
+  const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,cover_i,first_publish_year,ratings_average,ratings_count,first_sentence,subject`, {
+    signal: AbortSignal.timeout(10000), // stop waiting after 10 seconds
+  });
   if (!res.ok) throw new Error('Request failed');
   const { docs } = await res.json();
   const describe = (category, author, year, sentence, subject) => {
@@ -33,15 +35,25 @@ async function load([category, query]) {
   }));
 }
 
-async function loadWithRetry(entry, tries = 3) {
-  try {
-    return await load(entry);
-  } catch (err) {
-    if (tries <= 1) throw err;
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    return loadWithRetry(entry, tries - 1);
-  }
-}
+// Saved books, shown for a category only if its API request fails
+const backup = [
+  ['Books', 'OL1983087W', 'Biology', 'Neil Alexander Campbell', 1987, 581911],
+  ['Books', 'OL74128W', 'A Short History of Nearly Everything', 'Bill Bryson', 2003, 12725620],
+  ['Novels', 'OL46390W', 'The Foundation Trilogy', 'Isaac Asimov', 1950, 6502517],
+  ['Novels', 'OL21745884W', 'Project Hail Mary', 'Andy Weir', 2021, 11200092],
+  ['Magazines', 'saved1', 'National Geographic', 'National Geographic Society', 1888],
+  ['Magazines', 'saved2', 'Time', 'Time Inc.', 1923],
+  ['Comics', 'saved3', 'Watchmen', 'Alan Moore', 1986],
+  ['Comics', 'saved4', 'Maus', 'Art Spiegelman', 1986],
+].map(([category, key, title, author, year, coverId], i) => ({
+  id: `${category}-${key}`,
+  category, title, author, year,
+  description: `${category} item by ${author}, first published in ${year}.`,
+  apiRating: 0,
+  apiCount: 0,
+  cover: coverId ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg` : null,
+  price: 500 + i * 100, // demo price
+}));
 
 export function StoreProvider({ children }) {
   const [products, setProducts] = useState([]);
@@ -65,13 +77,16 @@ export function StoreProvider({ children }) {
   };
 
   useEffect(() => {
-    Promise.allSettled(Object.entries(categories).map((entry) => loadWithRetry(entry)))
-      .then((results) => {
-        const items = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-        setProducts(items);
-        if (!items.length) setError('Products could not be loaded. Please refresh the page.');
-      })
-      .finally(() => setLoading(false));
+    const entries = Object.entries(categories);
+    Promise.allSettled(entries.map(load)).then((results) => {
+      const items = results.flatMap((r, i) =>
+        r.status === 'fulfilled' ? r.value : backup.filter((b) => b.category === entries[i][0])
+      );
+      setProducts(items);
+      if (results.some((r) => r.status === 'rejected'))
+        setError('Some live data could not be loaded. Showing saved books for those categories.');
+      setLoading(false);
+    });
   }, []);
 
   useEffect(() => { localStorage.setItem('cart', JSON.stringify(cart)); }, [cart]);
