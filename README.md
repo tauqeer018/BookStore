@@ -6,7 +6,7 @@ A responsive online book store built with React, using live data from the Open L
 
 **Repository:** https://github.com/tauqeer018/BookStore
 
-**Live Demo:** _add your Vercel link here_
+**Live Demo:** https://book-store-eosin-tau.vercel.app/
 
 ## Features
 
