@@ -2,7 +2,12 @@
 
 A responsive online book store built with React, using live data from the Open Library API.
 
-**Author:** Muhammad Tauqeer ul Hassan (BCS241100), CUST
+**Authors:**
+- Muhammad Tauqeer Ul Hassan (BCS241100)
+- Muhammad Kashif (BCS241102)
+- Syed Ali Asad Bukhari (BCS233001)
+
+Capital University of Science and Technology (CUST)
 
 **Repository:** https://github.com/tauqeer018/BookStore
 
