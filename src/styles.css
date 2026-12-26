@@ -32,3 +32,5 @@ small{color:var(--muted)}
 .reviews input,.reviews select{width:100%}
 .desc{margin:0;font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
 .detail>div{flex:1 1 280px}
+h4{margin:8px 0 2px}
+.reviews p{margin:4px 0;font-size:.85rem}
