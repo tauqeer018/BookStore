@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useStore } from '../StoreContext';
 import { Cover } from './Card';
+import Reviews, { Stars } from './Reviews';
 
 export default function Product() {
   const { id } = useParams();
@@ -15,8 +16,10 @@ export default function Product() {
       <div>
         <h1>{title}</h1>
         <p>Author: {author}<br />Category: {category}<br />First published: {year}</p>
+        <Stars product={product} />
         <h2>Rs. {price}</h2>
         <button onClick={() => add(product)}>Add to cart</button> <Link to="/">Back to shop</Link>
+        <Reviews id={product.id} />
       </div>
     </div>
   );

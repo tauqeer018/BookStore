@@ -11,12 +11,14 @@ const StoreContext = createContext();
 export const useStore = () => useContext(StoreContext);
 
 async function load([category, query]) {
-  const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,cover_i,first_publish_year`);
+  const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,cover_i,first_publish_year,ratings_average,ratings_count`);
   if (!res.ok) throw new Error('Request failed');
   const { docs } = await res.json();
-  return docs.map(({ key, title, author_name, cover_i, first_publish_year }, i) => ({
+  return docs.map(({ key, title, author_name, cover_i, first_publish_year, ratings_average, ratings_count }, i) => ({
     id: `${category}-${key.split('/').pop()}`,
     category, title,
+    apiRating: ratings_average ?? 0,
+    apiCount: ratings_count ?? 0,
     author: author_name?.[0] ?? 'Unknown author',
     year: first_publish_year ?? 'n/a',
     cover: cover_i ? `https://covers.openlibrary.org/b/id/${cover_i}-M.jpg` : null,
@@ -31,6 +33,19 @@ export function StoreProvider({ children }) {
   const [cart, setCart] = useState(() => {
     try { return JSON.parse(localStorage.getItem('cart')) ?? []; } catch { return []; }
   });
+
+  const [reviews, setReviews] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('reviews')) ?? {}; } catch { return {}; }
+  });
+  useEffect(() => { localStorage.setItem('reviews', JSON.stringify(reviews)); }, [reviews]);
+
+  const addReview = (id, review) => setReviews((all) => ({ ...all, [id]: [review, ...(all[id] ?? [])] }));
+  const ratingOf = ({ id, apiRating, apiCount }) => {
+    const mine = reviews[id] ?? [];
+    const count = apiCount + mine.length;
+    const sum = mine.reduce((s, r) => s + r.stars, apiRating * apiCount);
+    return { average: count ? sum / count : 0, count };
+  };
 
   useEffect(() => {
     Promise.all(Object.entries(categories).map(load))
@@ -53,5 +68,5 @@ export function StoreProvider({ children }) {
   const count = cart.reduce((n, x) => n + x.qty, 0);
   const total = cart.reduce((n, x) => n + x.qty * x.price, 0);
 
-  return <StoreContext.Provider value={{ products, loading, error, cart, add, changeQty, clear, count, total }}>{children}</StoreContext.Provider>;
+  return <StoreContext.Provider value={{ reviews, addReview, ratingOf, products, loading, error, cart, add, changeQty, clear, count, total }}>{children}</StoreContext.Provider>;
 }
