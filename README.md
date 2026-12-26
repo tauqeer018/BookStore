@@ -1,14 +1,59 @@
-# BookNest - Online Book Store
-React app by Muhammad Tauqeer ul hassan (BCS241100), CUST.
+# 📚 BookNest - Online Book Store
+
+A responsive online book store built with React, using live data from the Open Library API.
+
+**Author:** Muhammad Tauqeer ul Hassan (BCS241100), CUST
+
+**Repository:** https://github.com/tauqeer018/BookStore
+
+**Live Demo:** _add your Vercel link here_
 
 ## Features
-- Books, novels, magazines and comics from the Open Library API
-- Search, category filter, price sorting, product details
-- Cart with quantities and checkout form (demo prices and orders)
-- Star ratings, user reviews (saved in the browser), rating filter and sorting
-- Product descriptions; reviews marked "Sample" are demo content
-- React Router, Context API, responsive CSS
 
-## Run
+- Browse books, novels, magazines and comics
+- Search by title or author
+- Filter by category and rating
+- Sort by price or rating
+- Product detail pages with descriptions
+- Shopping cart with quantity controls
+- Checkout form (demo orders only)
+- Star ratings and user reviews
+- Cart and reviews saved in the browser (localStorage)
+- Responsive design with loading and error states
+
+## Tech Stack
+
+- React 18
+- React Router 6
+- Context API
+- Vite 5
+- CSS
+- [Open Library API](https://openlibrary.org/developers/api)
+
+## Getting Started
+
+**Prerequisite:** Node.js 18 or later
+
+```bash
+git clone https://github.com/tauqeer018/BookStore.git
+cd BookStore
 npm install
 npm run dev
+```
+
+Open the local URL shown in the terminal (usually http://localhost:5173).
+
+## Project Structure
+
+```
+src/
+├── pages/            # Shop, Product, Cart and UI components
+├── App.jsx           # Routes and header
+├── StoreContext.jsx  # Shared state and API calls
+├── main.jsx          # Entry point
+└── styles.css        # Styling
+```
+
+## Note
+
+Prices and orders are for demonstration only. Reviews marked "Sample" are demo content.
