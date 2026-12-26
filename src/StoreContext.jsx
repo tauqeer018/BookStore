@@ -33,6 +33,16 @@ async function load([category, query]) {
   }));
 }
 
+async function loadWithRetry(entry, tries = 3) {
+  try {
+    return await load(entry);
+  } catch (err) {
+    if (tries <= 1) throw err;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return loadWithRetry(entry, tries - 1);
+  }
+}
+
 export function StoreProvider({ children }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -55,9 +65,12 @@ export function StoreProvider({ children }) {
   };
 
   useEffect(() => {
-    Promise.all(Object.entries(categories).map(load))
-      .then((lists) => setProducts(lists.flat()))
-      .catch(() => setError('Products could not be loaded. Please refresh the page.'))
+    Promise.allSettled(Object.entries(categories).map((entry) => loadWithRetry(entry)))
+      .then((results) => {
+        const items = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+        setProducts(items);
+        if (!items.length) setError('Products could not be loaded. Please refresh the page.');
+      })
       .finally(() => setLoading(false));
   }, []);
 
