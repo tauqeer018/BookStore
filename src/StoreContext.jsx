@@ -11,12 +11,19 @@ const StoreContext = createContext();
 export const useStore = () => useContext(StoreContext);
 
 async function load([category, query]) {
-  const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,cover_i,first_publish_year,ratings_average,ratings_count`);
+  const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,cover_i,first_publish_year,ratings_average,ratings_count,first_sentence,subject`);
   if (!res.ok) throw new Error('Request failed');
   const { docs } = await res.json();
-  return docs.map(({ key, title, author_name, cover_i, first_publish_year, ratings_average, ratings_count }, i) => ({
+  const describe = (category, author, year, sentence, subject) => {
+    const text = sentence?.[0] ??
+      `${category} item by ${author ?? 'an unknown author'}${year ? `, first published in ${year}` : ''}.` +
+      (subject ? ` Topics: ${subject.slice(0, 3).join(', ')}.` : '');
+    return text.length > 120 ? `${text.slice(0, 117)}...` : text;
+  };
+  return docs.map(({ key, title, author_name, cover_i, first_publish_year, ratings_average, ratings_count, first_sentence, subject }, i) => ({
     id: `${category}-${key.split('/').pop()}`,
     category, title,
+    description: describe(category, author_name?.[0], first_publish_year, first_sentence, subject),
     apiRating: ratings_average ?? 0,
     apiCount: ratings_count ?? 0,
     author: author_name?.[0] ?? 'Unknown author',
