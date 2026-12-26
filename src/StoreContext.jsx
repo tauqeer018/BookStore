@@ -1,0 +1,57 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+
+export const categories = {
+  Books: 'subject:science',
+  Novels: 'subject:novels',
+  Magazines: 'subject:periodicals',
+  Comics: 'subject:"comic books"',
+};
+
+const StoreContext = createContext();
+export const useStore = () => useContext(StoreContext);
+
+async function load([category, query]) {
+  const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,cover_i,first_publish_year`);
+  if (!res.ok) throw new Error('Request failed');
+  const { docs } = await res.json();
+  return docs.map(({ key, title, author_name, cover_i, first_publish_year }, i) => ({
+    id: `${category}-${key.split('/').pop()}`,
+    category, title,
+    author: author_name?.[0] ?? 'Unknown author',
+    year: first_publish_year ?? 'n/a',
+    cover: cover_i ? `https://covers.openlibrary.org/b/id/${cover_i}-M.jpg` : null,
+    price: 450 + ((i * 7 + category.length) % 12) * 100, // demo price
+  }));
+}
+
+export function StoreProvider({ children }) {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [cart, setCart] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('cart')) ?? []; } catch { return []; }
+  });
+
+  useEffect(() => {
+    Promise.all(Object.entries(categories).map(load))
+      .then((lists) => setProducts(lists.flat()))
+      .catch(() => setError('Products could not be loaded. Please refresh the page.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => { localStorage.setItem('cart', JSON.stringify(cart)); }, [cart]);
+
+  const add = (product) =>
+    setCart((items) =>
+      items.find((x) => x.id === product.id)
+        ? items.map((x) => (x.id === product.id ? { ...x, qty: x.qty + 1 } : x))
+        : [...items, { ...product, qty: 1 }]
+    );
+  const changeQty = (id, step) =>
+    setCart((items) => items.map((x) => (x.id === id ? { ...x, qty: x.qty + step } : x)).filter((x) => x.qty > 0));
+  const clear = () => setCart([]);
+  const count = cart.reduce((n, x) => n + x.qty, 0);
+  const total = cart.reduce((n, x) => n + x.qty * x.price, 0);
+
+  return <StoreContext.Provider value={{ products, loading, error, cart, add, changeQty, clear, count, total }}>{children}</StoreContext.Provider>;
+}
